@@ -1,0 +1,298 @@
+:root {
+    /* Red Theme Palette */
+    --primary-color: #ff3333; /* Bright Red for buttons/accents */
+    --primary-gradient: linear-gradient(135deg, #ff3333 0%, #aa0000 100%);
+    --bg-color: #050505; /* Deep Black */
+    --sidebar-bg: rgba(20, 0, 0, 0.6); /* Red-tinted dark glass */
+    --glass-bg: rgba(30, 10, 10, 0.4);
+    --glass-border: rgba(255, 50, 50, 0.1);
+    --text-color: #ffffff;
+    --text-secondary: #aaaaaa;
+    --input-bg: rgba(50, 0, 0, 0.3);
+    --user-msg-bg: linear-gradient(135deg, #cc0000 0%, #880000 100%);
+    --assistant-msg-bg: rgba(255, 255, 255, 0.05); /* Subtle glass */
+    --shadow-color: rgba(255, 0, 0, 0.2);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    background-image: 
+        radial-gradient(circle at 10% 20%, rgba(100, 0, 0, 0.1) 0%, transparent 20%),
+        radial-gradient(circle at 90% 80%, rgba(100, 0, 0, 0.1) 0%, transparent 20%);
+}
+
+/* Sidebar */
+.sidebar {
+    width: 340px;
+    background: var(--sidebar-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-right: 1px solid var(--glass-border);
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    transition: transform 0.3s ease;
+}
+
+.sidebar h2 {
+    font-size: 1.2rem;
+    color: var(--primary-color);
+    margin-bottom: 10px;
+    border-bottom: 2px solid var(--glass-border);
+    padding-bottom: 10px;
+    letter-spacing: 0.5px;
+}
+
+.control-group {
+    background: var(--glass-bg);
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+}
+
+.control-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+input[type="text"],
+input[type="number"],
+select {
+    width: 100%;
+    padding: 10px;
+    background: var(--input-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: white;
+    font-family: inherit;
+    transition: all 0.2s;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 10px var(--shadow-color);
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    background: var(--primary-gradient);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px var(--shadow-color);
+}
+
+button.secondary {
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+button.secondary:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: radial-gradient(circle at center, rgba(50,0,0,0.05) 0%, transparent 70%);
+}
+
+.header {
+    padding: 20px;
+    text-align: center;
+    border-bottom: 1px solid var(--glass-border);
+    background: rgba(10, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+}
+
+.header h1 {
+    font-size: 1.8rem;
+    background: linear-gradient(to right, #ff4b4b, #ffaaaa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 5px;
+}
+
+.status-area {
+    padding: 10px 20px;
+    min-height: 40px;
+}
+
+/* Chat Area */
+.chat-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 10%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scroll-behavior: smooth;
+}
+
+.message {
+    display: flex;
+    flex-direction: column;
+    max-width: 80%;
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.message.user {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.message.assistant {
+    align-self: flex-start;
+    align-items: flex-start;
+}
+
+.message-bubble {
+    padding: 15px 20px;
+    border-radius: 16px;
+    line-height: 1.6;
+    position: relative;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.message.user .message-bubble {
+    background: var(--user-msg-bg);
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+.message.assistant .message-bubble {
+    background: var(--assistant-msg-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(5px);
+    border-bottom-left-radius: 4px;
+}
+
+.message-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+    margin-left: 5px;
+}
+
+.message.user .message-label {
+    margin-right: 5px;
+}
+
+/* Input Area */
+.input-area {
+    padding: 20px 10%;
+    background: rgba(10, 0, 0, 0.8);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--glass-border);
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+}
+
+textarea {
+    flex: 1;
+    padding: 15px;
+    background: var(--input-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    color: white;
+    font-family: inherit;
+    resize: none;
+    height: 60px;
+    transition: height 0.2s, border-color 0.2s;
+}
+
+textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 15px var(--shadow-color);
+}
+
+.send-btn {
+    width: auto;
+    padding: 0 25px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 50, 50, 0.2);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 50, 50, 0.4);
+}
+
+/* Utilities */
+.hidden { display: none; }
+
+.status-badge {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.status-success {
+    background: rgba(0, 255, 100, 0.1);
+    color: #00ff66;
+    border: 1px solid rgba(0, 255, 100, 0.2);
+}
+
+.status-error {
+    background: rgba(255, 0, 0, 0.1);
+    color: #ff4444;
+    border: 1px solid rgba(255, 0, 0, 0.2);
+}

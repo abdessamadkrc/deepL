@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RedNova Chatbot</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- Fix for Flask/FastAPI serving from templates -->
+    <!-- If styles don't load, try explicit path: <link rel="stylesheet" href="../static/style.css"> for local testing -->
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Configuration</h2>
+
+        <div class="control-group">
+            <label>Model</label>
+            <input type="text" id="model" value="llama3.2:latest">
+        </div>
+
+        <div class="control-group">
+            <label>Temperature: <span id="temperatureValue">0.7</span></label>
+            <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+        </div>
+
+        <div class="control-group">
+            <label>Max Tokens</label>
+            <input type="number" id="maxTokens" value="512">
+        </div>
+
+        <div class="control-group">
+            <label>Top P: <span id="topPValue">0.9</span></label>
+            <input type="range" id="topP" min="0" max="1" step="0.05" value="0.9">
+        </div>
+
+        <div class="control-group">
+            <label>Top K</label>
+            <input type="number" id="topK" value="40">
+        </div>
+
+        <div class="control-group" style="display:flex; align-items:center; gap:10px;">
+            <input type="checkbox" id="streaming" checked style="width:auto;">
+            <label style="margin:0;">Stream Response</label>
+        </div>
+
+        <button class="secondary" onclick="clearConversation()">Clear History</button>
+        <button class="secondary" onclick="retestOllama()">Check API Status</button>
+
+        <h2>RAG Knowledge Base</h2>
+        <div class="control-group">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                <input type="checkbox" id="useRag" style="width:auto;">
+                <label style="margin:0;">Enable RAG</label>
+            </div>
+
+            <label>Upload PDF</label>
+            <input type="file" id="pdfFile" accept=".pdf" style="margin-bottom:10px;">
+
+            <label>Embedding Model</label>
+            <select id="embedModel">
+                <option value="all-MiniLM-L6-v2">all-MiniLM-L6-v2</option>
+                <option value="all-mpnet-base-v2">all-mpnet-base-v2</option>
+            </select>
+
+            <div style="margin-top:10px; display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <div>
+                    <label>Chunk Size</label>
+                    <input type="number" id="chunkSize" value="1000">
+                </div>
+                <div>
+                    <label>Overlap</label>
+                    <input type="number" id="chunkOverlap" value="200">
+                </div>
+            </div>
+            <div style="margin-top:10px;">
+                <label>RAG Top-K</label>
+                <input type="number" id="ragTopK" value="4">
+            </div>
+
+            <button onclick="buildRagIndex()" style="margin-top:10px;">Process PDF</button>
+            <div id="ragStatus" style="margin-top:10px;"></div>
+        </div>
+    </aside>
+
+    <!-- Main Chat -->
+    <main class="main-content">
+        <header class="header">
+            <h1>RedNova AI</h1>
+            <div id="statusArea" class="status-area">Loading...</div>
+        </header>
+
+        <div id="chatContainer" class="chat-container">
+            <!-- Messages will appear here -->
+            <div class="message assistant">
+                <div class="message-label">Assistant</div>
+                <div class="message-bubble">Hello! I am RedNova, your AI assistant. How can I help you today?</div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <textarea id="messageInput"
+                placeholder="Type your message here... (Enter to send, Shift+Enter for new line)"></textarea>
+            <button id="sendBtn" class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+    </main>
+
+    <script src="/static/script.js"></script>
+</body>
+
+</html>

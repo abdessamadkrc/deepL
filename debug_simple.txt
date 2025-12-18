@@ -1,0 +1,133 @@
+"""
+Streamlit ChatBot for Ollama (Llama 3.2)
+
+Features:
+- Uses Ollama REST API (default: http://localhost:11434/api/generate)
+- Select model (default: llama3.2:latest)
+- Controls for temperature, max_tokens, top_k, top_p
+- Option to stream responses progressively
+- Conversation state and clear history
+"""
+
+import streamlit as st
+import requests
+import json
+import time
+from typing import Dict, Any
+
+API_URL = "http://localhost:11434/api/generate"
+
+st.set_page_config(page_title="Ollama Llama3.2 ChatBot", layout="wide")
+
+# --- Sidebar controls ---
+st.sidebar.header("Model & Generation Settings")
+model_name = st.sidebar.text_input("Model", value="llama3.2:latest")
+temperature = st.sidebar.slider("Temperature", 0.0, 2.0, 0.7, 0.05)
+max_tokens = st.sidebar.number_input("Max tokens", 1, 4096, 512, 1)
+top_k = st.sidebar.number_input("Top-k", 0, 1000, 40, 1)
+top_p = st.sidebar.slider("Top-p", 0.0, 1.0, 0.95, 0.01)
+streaming = st.sidebar.checkbox("Stream response", True)
+if st.sidebar.button("Clear conversation"):
+    st.session_state.history = []
+
+# --- Initialize session state ---
+if "history" not in st.session_state:
+    st.session_state.history = []
+
+# --- Helper functions ---
+def build_payload(prompt: str, model: str, temperature: float, max_tokens: int, top_k: int, top_p: float, stream: bool) -> Dict[str, Any]:
+    return {
+        "model": model,
+        "prompt": prompt,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "top_k": top_k,
+        "top_p": top_p,
+        "stream": stream,
+    }
+
+def call_ollama_sync(payload: Dict[str, Any]) -> str:
+    resp = requests.post(API_URL, json=payload, timeout=120)
+    resp.raise_for_status()
+    try:
+        data = resp.json()
+        return data.get("response") or data.get("text") or json.dumps(data)
+    except Exception:
+        return resp.text
+
+def call_ollama_stream(payload: Dict[str, Any]):
+    """Stream response chunks from Ollama"""
+    with requests.post(API_URL, json=payload, stream=True, timeout=120) as resp:
+        resp.raise_for_status()
+        for line in resp.iter_lines():
+            if not line:
+                continue
+            raw = line.decode("utf-8", errors="ignore")
+            if raw.startswith("data: "):
+                raw = raw[len("data: "):]
+            try:
+                obj = json.loads(raw)
+                if isinstance(obj, dict) and "response" in obj:
+                    yield obj["response"]
+                else:
+                    yield raw
+            except Exception:
+                yield raw
+
+# --- UI layout ---
+st.title("📡 Ollama — Llama 3.2 ChatBot (Streamlit)")
+col1, col2 = st.columns([3, 1])
+
+with col1:
+    st.subheader("Conversation")
+    for role, text in st.session_state.history:
+        if role == "user":
+            st.markdown(f"**You:** {text}")
+        else:
+            st.markdown(f"**Assistant:** {text}")
+
+    prompt = st.text_area("Your message", height=150)
+    send = st.button("Send")
+
+with col2:
+    st.subheader("Current Settings")
+    st.markdown(f"*Model:* {model_name}")
+    st.markdown(f"*Temperature:* {temperature}")
+    st.markdown(f"*Max tokens:* {max_tokens}")
+    st.markdown(f"*Top-k:* {top_k}, *Top-p:* {top_p}")
+    st.markdown("*Streaming:* " + ("Enabled" if streaming else "Disabled"))
+
+# --- Sending message ---
+if send and prompt.strip():
+    user_text = prompt.strip()
+    st.session_state.history.append(("user", user_text))
+    payload = build_payload(user_text, model_name, temperature, max_tokens, top_k, top_p, streaming)
+
+    if streaming:
+        placeholder = st.empty()
+        assistant_text = ""
+        try:
+            for chunk in call_ollama_stream(payload):
+                assistant_text += chunk
+                placeholder.markdown(f"**Assistant:** {assistant_text}▌")
+                time.sleep(0.01)
+        except Exception as e:
+            st.error(f"Error during streaming: {e}")
+            assistant_text += "\n\n[Error receiving full response]"
+        st.session_state.history.append(("assistant", assistant_text))
+    else:
+        try:
+            full = call_ollama_sync(payload)
+            st.session_state.history.append(("assistant", full))
+            st.experimental_rerun()
+        except Exception as e:
+            st.error(f"Error calling Ollama API: {e}")
+
+# --- Sidebar tips ---
+st.sidebar.markdown("---")
+st.sidebar.markdown(
+    "*Tips:*\n"
+    "- Ensure Ollama is running and API URL is correct.\n"
+    "- Streaming feels interactive.\n"
+    "- Lower max_tokens for faster responses."
+)

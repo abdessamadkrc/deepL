@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMSI ChatBot - FastAPI Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px 15px 0 0;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin-bottom: 5px;
+        }
+
+        .header .status {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .message.assistant {
+            align-items: flex-start;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+            padding: 0 5px;
+        }
+
+        .controls {
+            padding: 20px;
+            border-top: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 0 0 15px 15px;
+        }
+
+        .settings {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .settings label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+        }
+
+        .settings input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        .settings input[type="number"],
+        .settings select {
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area textarea {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            resize: none;
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-area textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-area button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .input-area button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .input-area button:active {
+            transform: translateY(0);
+        }
+
+        .input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .rag-controls {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .rag-controls h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #667eea;
+        }
+
+        .file-input {
+            margin-bottom: 10px;
+        }
+
+        .btn-secondary {
+            padding: 8px 15px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .success {
+            color: #28a745;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 EMSI ChatBot</h1>
+            <div class="status" id="status">Connexion à l'API...</div>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <!-- Messages will appear here -->
+        </div>
+
+        <div class="controls">
+            <div class="rag-controls">
+                <h3>📚 RAG (Retrieval-Augmented Generation)</h3>
+                <label>
+                    <input type="checkbox" id="useRag"> Activer RAG
+                </label>
+                <div style="margin-top: 10px;">
+                    <input type="file" id="pdfFile" accept=".pdf" class="file-input">
+                    <button class="btn-secondary" onclick="uploadPDF()">Télécharger PDF</button>
+                    <button class="btn-secondary" onclick="buildIndex()">Construire l'index</button>
+                </div>
+                <div id="ragStatus"></div>
+            </div>
+
+            <div class="settings">
+                <label>
+                    Température: <input type="number" id="temperature" value="0.7" min="0" max="2" step="0.1">
+                </label>
+                <label>
+                    Max tokens: <input type="number" id="maxTokens" value="512" min="1" max="4096">
+                </label>
+                <label>
+                    <input type="checkbox" id="streaming" checked> Streaming
+                </label>
+                <button class="btn-secondary" onclick="clearHistory()">Effacer l'historique</button>
+            </div>
+
+            <div class="input-area">
+                <textarea id="messageInput" rows="3" placeholder="Tapez votre message ici..."></textarea>
+                <button onclick="sendMessage()" id="sendBtn">Envoyer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let isLoading = false;
+
+        // Check API health on load
+        async function checkHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                document.getElementById('status').textContent = data.message;
+                document.getElementById('status').style.color = data.status === 'healthy' ? '#90ee90' : '#ffcccb';
+            } catch (error) {
+                document.getElementById('status').textContent = 'Impossible de se connecter à l\'API';
+                document.getElementById('status').style.color = '#ffcccb';
+            }
+        }
+
+        function addMessage(role, text) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            const label = document.createElement('div');
+            label.className = 'message-label';
+            label.textContent = role === 'user' ? 'Vous' : 'Assistant';
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.textContent = text;
+
+            messageDiv.appendChild(label);
+            messageDiv.appendChild(content);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        async function sendMessage() {
+            if (isLoading) return;
+
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+
+            if (!message) return;
+
+            const temperature = parseFloat(document.getElementById('temperature').value);
+            const maxTokens = parseInt(document.getElementById('maxTokens').value);
+            const useRag = document.getElementById('useRag').checked;
+            const streaming = document.getElementById('streaming').checked;
+
+            addMessage('user', message);
+            messageInput.value = '';
+
+            isLoading = true;
+            document.getElementById('sendBtn').disabled = true;
+
+            const payload = {
+                message: message,
+                temperature: temperature,
+                max_tokens: maxTokens,
+                use_rag: useRag
+            };
+
+            try {
+                if (streaming) {
+                    await handleStreamingResponse(payload);
+                } else {
+                    await handleSyncResponse(payload);
+                }
+            } catch (error) {
+                addMessage('assistant', `Erreur: ${error.message}`);
+            } finally {
+                isLoading = false;
+                document.getElementById('sendBtn').disabled = false;
+            }
+        }
+
+        async function handleSyncResponse(payload) {
+            const response = await fetch(`${API_BASE}/chat`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            addMessage('assistant', data.response);
+        }
+
+        async function handleStreamingResponse(payload) {
+            const response = await fetch(`${API_BASE}/chat/stream`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant';
+
+            const label = document.createElement('div');
+            label.className = 'message-label';
+            label.textContent = 'Assistant';
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+
+            messageDiv.appendChild(label);
+            messageDiv.appendChild(content);
+            chatContainer.appendChild(messageDiv);
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                const text = decoder.decode(value);
+                content.textContent += text;
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+
+        async function uploadPDF() {
+            const fileInput = document.getElementById('pdfFile');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                alert('Veuillez sélectionner un fichier PDF');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const ragStatus = document.getElementById('ragStatus');
+            ragStatus.innerHTML = '<span class="loading"></span> Téléchargement...';
+
+            try {
+                const response = await fetch(`${API_BASE}/rag/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                ragStatus.innerHTML = `<span class="success">✓ ${data.message}</span>`;
+            } catch (error) {
+                ragStatus.innerHTML = `<span class="error">✗ Erreur: ${error.message}</span>`;
+            }
+        }
+
+        async function buildIndex() {
+            const ragStatus = document.getElementById('ragStatus');
+            ragStatus.innerHTML = '<span class="loading"></span> Construction de l\'index...';
+
+            try {
+                const response = await fetch(`${API_BASE}/rag/build`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        embed_model_name: 'all-MiniLM-L6-v2',
+                        chunk_size: 1000,
+                        chunk_overlap: 200
+                    })
+                });
+
+                const data = await response.json();
+                ragStatus.innerHTML = `<span class="success">✓ Index créé avec ${data.num_chunks} chunks</span>`;
+            } catch (error) {
+                ragStatus.innerHTML = `<span class="error">✗ Erreur: ${error.message}</span>`;
+            }
+        }
+
+        async function clearHistory() {
+            try {
+                await fetch(`${API_BASE}/history`, {
+                    method: 'DELETE'
+                });
+                document.getElementById('chatContainer').innerHTML = '';
+            } catch (error) {
+                alert(`Erreur: ${error.message}`);
+            }
+        }
+
+        // Allow Enter to send message (Shift+Enter for new line)
+        document.getElementById('messageInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Check health on load
+        checkHealth();
+    </script>
+</body>
+
+</html>
